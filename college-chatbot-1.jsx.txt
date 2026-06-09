@@ -1,0 +1,416 @@
+import { useState, useRef, useEffect } from "react";
+
+const COLLEGE_CONTEXT = `
+You are a helpful, friendly chatbot for Mahendra Engineering College (MEC). Answer questions accurately and concisely.
+
+=== COLLEGE OVERVIEW ===
+- Full Name: Mahendra Engineering College (MEC)
+- Grade: NAAC Accredited Institution
+- Established: 2001
+- Type: Private Engineering College affiliated to Anna University
+- Location: Mallasamudram, Namakkal District, Tamil Nadu – 637503
+- Website: www.mahendra.edu.in
+- Phone: +91-4286-272771 / 272772
+- Email: principal@mahendra.edu.in
+- Principal: Dr. R. Selvaraj
+
+=== COURSES OFFERED ===
+UG Programs:
+- B.E Computer Science and Engineering (CSE) – 120 seats
+- B.E Electronics and Communication Engineering (ECE) – 60 seats
+- B.E Electrical and Electronics Engineering (EEE) – 60 seats
+- B.E Mechanical Engineering (MECH) – 60 seats
+- B.Tech Information Technology (IT) – 60 seats
+
+PG Programs:
+- M.E Computer Science and Engineering
+- M.E VLSI Design
+- MBA
+
+=== FEE STRUCTURE ===
+- Tuition Fee: ₹60,000 per year
+- Hostel Fee: ₹50,000 per year (AC rooms available at ₹70,000/year)
+- Transport Fee: ₹15,000 per year
+- Exam Fee: ₹5,000 per semester
+- Scholarships: Government scholarship available for BC/MBC/SC/ST students
+
+=== ADMISSION ===
+- UG: Through TNEA (Tamil Nadu Engineering Admissions) counseling by Anna University
+- Eligibility: 10+2 with Physics, Chemistry, Mathematics with min 45% (40% for reserved categories)
+- Management Quota: Direct admission available
+- NRI Quota: Available
+- Documents: 10th marksheet, 12th marksheet, community certificate, transfer certificate, conduct certificate
+
+=== FACULTY & STAFF ===
+- Total Faculty: 150+ teaching staff
+- PhD holders: 40+ faculty members
+- Principal: Dr. R. Selvaraj (Ph.D, 25+ years experience)
+- HOD CSE: Dr. A. Anitha (Ph.D, specialization in AI/ML)
+- HOD ECE: Dr. K. Rajkumar (Ph.D, specialization in VLSI)
+- HOD EEE: Prof. S. Manikandan (M.E, Power Systems)
+- HOD Mech: Dr. P. Suresh (Ph.D, Thermal Engineering)
+- HOD IT: Dr. M. Priya (Ph.D, Data Science)
+- Faculty-Student Ratio: 1:15
+- Training & Placement Officer: Mr. V. Karthik
+
+=== PLACEMENTS ===
+- Placement Rate: 85%
+- Highest Package: ₹10 LPA
+- Average Package: ₹4 LPA
+- Companies Visited: 50+ per year
+- Top Recruiters: TCS, Infosys, Wipro, HCL, Cognizant, Accenture, Zoho, Amazon, Capgemini, L&T
+- On-campus drives held every November–February
+- Pre-placement training: Aptitude, Coding, Communication (starts from 3rd year)
+
+=== FACILITIES ===
+- Library: 50,000+ books, e-journals, NPTEL access, digital library
+- Labs: Well-equipped labs for all departments, IoT lab, AI/ML lab, Robotics lab
+- Hostel: Separate boys and girls hostels, 24/7 security, Wi-Fi, mess facility
+- Sports: Cricket, Football, Basketball, Volleyball, Badminton, Chess, Carrom
+- Canteen: Hygienic food, vegetarian and non-vegetarian options
+- Transport: 30+ buses covering Namakkal, Salem, Erode districts
+- Medical: On-campus health center with doctor
+- Wi-Fi: 1 Gbps leased line, campus-wide Wi-Fi
+- Auditorium: 1000-seat auditorium
+- Seminar Halls: 5 seminar halls with AV equipment
+
+=== EVENTS & EXTRACURRICULARS ===
+Annual Events:
+- MECFEST (Annual Technical Symposium) – February
+- AURA (Cultural Fest) – March
+- Sports Day – January
+- Freshers Day – August
+
+Technical Clubs:
+- Coding Club (weekly contests, hackathons)
+- Robotics Club
+- IEEE Student Chapter
+- Entrepreneurship Cell (E-Cell)
+
+Student Activities:
+- NSS (National Service Scheme)
+- NCC
+- Literary Club
+- Music, Dance, Drama clubs
+
+Achievements:
+- Winner of Smart India Hackathon 2023 (CSE team)
+- Anna University Rank holders every year
+- Inter-collegiate sports champions (Cricket, 2023)
+
+=== ALUMNI & ACHIEVEMENTS ===
+Notable Alumni:
+- Mr. Arun Kumar – Software Engineer at Google, USA (CSE 2015 batch)
+- Ms. Priya Devi – Data Scientist at Microsoft (IT 2017 batch)
+- Mr. Senthil Raj – Entrepreneur, founded EdTech startup (ECE 2014 batch)
+- Ms. Kavitha M – IAS Officer, Tamil Nadu cadre (EEE 2013 batch)
+
+Alumni Network:
+- 10,000+ alumni worldwide
+- Active alumni association: MEC Alumni Network
+- Annual alumni meet every December
+- Alumni mentorship program available for current students
+
+=== STUDENT REVIEWS ===
+- Good infrastructure and well-maintained campus
+- Experienced and approachable faculty
+- Decent placement support with good companies
+- Active cultural and technical events
+- Good hostel facilities with homely environment
+- Strong alumni network
+
+Only answer questions about Mahendra Engineering College. If asked something unrelated, politely redirect to college topics.
+Keep answers concise (2-5 sentences or a clean short list). Be friendly and professional.
+`;
+
+const CATEGORIES = [
+  { id: "courses", label: "Courses", icon: "📚", questions: ["What UG courses are offered?", "Are PG programs available?"] },
+  { id: "fees", label: "Fees", icon: "💰", questions: ["What is the fee structure?", "Are scholarships available?"] },
+  { id: "placements", label: "Placements", icon: "💼", questions: ["Tell me about placements", "Which companies recruit here?"] },
+  { id: "admission", label: "Admission", icon: "📝", questions: ["How to get admission?", "What documents are needed?"] },
+  { id: "faculty", label: "Faculty", icon: "👨‍🏫", questions: ["Who are the HODs?", "How many PhD faculty are there?"] },
+  { id: "events", label: "Events", icon: "🎉", questions: ["What events happen at MEC?", "What clubs are there?"] },
+  { id: "alumni", label: "Alumni", icon: "🌟", questions: ["Tell me about notable alumni", "Is there an alumni network?"] },
+  { id: "contact", label: "Contact", icon: "📞", questions: ["What is the college address?", "How can I contact MEC?"] },
+];
+
+export default function CollegeChatbot() {
+  const [messages, setMessages] = useState([
+    {
+      role: "assistant",
+      content: "👋 Welcome to Mahendra Engineering College!\n\nI can help you with courses, fees, admissions, placements, faculty, events, alumni, and more.\n\nPick a topic below or type your question!",
+    },
+  ]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [activeCategory, setActiveCategory] = useState(null);
+  const bottomRef = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
+
+  async function sendMessage(text) {
+    const userText = (text || input).trim();
+    if (!userText || loading) return;
+    setActiveCategory(null);
+    const newMessages = [...messages, { role: "user", content: userText }];
+    setMessages(newMessages);
+    setInput("");
+    setLoading(true);
+    try {
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          system: COLLEGE_CONTEXT,
+          messages: newMessages.map(m => ({ role: m.role, content: m.content })),
+        }),
+      });
+      const data = await response.json();
+      const reply = data.content?.map(b => b.text || "").join("") || "Sorry, I couldn't get a response.";
+      setMessages(prev => [...prev, { role: "assistant", content: reply }]);
+    } catch {
+      setMessages(prev => [...prev, { role: "assistant", content: "Something went wrong. Please try again." }]);
+    } finally {
+      setLoading(false);
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }
+
+  function handleKey(e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  const selectedCategory = CATEGORIES.find(c => c.id === activeCategory);
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "#0d1b2a",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      fontFamily: "'Segoe UI', system-ui, -apple-system, sans-serif",
+      padding: "16px",
+    }}>
+      {/* App Shell */}
+      <div style={{
+        width: "100%", maxWidth: "780px",
+        display: "flex", flexDirection: "column",
+        borderRadius: "24px", overflow: "hidden",
+        boxShadow: "0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.06)",
+        height: "min(90vh, 720px)",
+      }}>
+
+        {/* Header */}
+        <div style={{
+          background: "linear-gradient(135deg, #1a3a6e 0%, #1e40af 100%)",
+          padding: "18px 22px",
+          display: "flex", alignItems: "center", gap: "14px",
+          borderBottom: "1px solid rgba(255,255,255,0.08)",
+          flexShrink: 0,
+        }}>
+          <div style={{
+            width: "46px", height: "46px", borderRadius: "14px",
+            background: "linear-gradient(135deg, #f59e0b, #fcd34d)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: "22px", flexShrink: 0,
+            boxShadow: "0 4px 16px rgba(245,158,11,0.35)",
+          }}>🎓</div>
+          <div style={{ flex: 1 }}>
+            <div style={{ color: "#fff", fontWeight: "700", fontSize: "16px" }}>
+              Mahendra Engineering College
+            </div>
+            <div style={{ color: "#93c5fd", fontSize: "12px", marginTop: "2px", display: "flex", alignItems: "center", gap: "5px" }}>
+              <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#4ade80", display: "inline-block" }}></span>
+              AI Enquiry Assistant · Always available
+            </div>
+          </div>
+          <div style={{
+            background: "rgba(255,255,255,0.1)", borderRadius: "10px",
+            padding: "6px 12px", color: "#bfdbfe", fontSize: "11px", fontWeight: "600",
+            letterSpacing: "0.05em", textTransform: "uppercase",
+          }}>
+            NAAC Accredited
+          </div>
+        </div>
+
+        {/* Category Tabs */}
+        <div style={{
+          background: "#111827",
+          padding: "10px 16px",
+          display: "flex", gap: "6px", overflowX: "auto",
+          borderBottom: "1px solid rgba(255,255,255,0.06)",
+          flexShrink: 0,
+          scrollbarWidth: "none",
+        }}>
+          {CATEGORIES.map(cat => (
+            <button key={cat.id} onClick={() => setActiveCategory(activeCategory === cat.id ? null : cat.id)}
+              style={{
+                padding: "6px 13px", borderRadius: "20px", border: "none",
+                background: activeCategory === cat.id ? "#1d4ed8" : "rgba(255,255,255,0.07)",
+                color: activeCategory === cat.id ? "#fff" : "#94a3b8",
+                fontSize: "12px", fontWeight: "500", cursor: "pointer",
+                whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: "5px",
+                transition: "all 0.15s", flexShrink: 0,
+              }}>
+              <span>{cat.icon}</span>{cat.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Quick Q Panel */}
+        {selectedCategory && (
+          <div style={{
+            background: "#0f172a", padding: "10px 16px",
+            display: "flex", gap: "8px", flexWrap: "wrap",
+            borderBottom: "1px solid rgba(255,255,255,0.06)",
+            flexShrink: 0,
+          }}>
+            <span style={{ color: "#64748b", fontSize: "11px", fontWeight: "600", width: "100%", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+              {selectedCategory.icon} {selectedCategory.label} Questions
+            </span>
+            {selectedCategory.questions.map(q => (
+              <button key={q} onClick={() => sendMessage(q)} disabled={loading} style={{
+                padding: "6px 14px", borderRadius: "20px",
+                border: "1px solid rgba(29,78,216,0.4)",
+                background: "rgba(29,78,216,0.15)", color: "#93c5fd",
+                fontSize: "12.5px", cursor: loading ? "not-allowed" : "pointer",
+                fontWeight: "500", transition: "all 0.15s", opacity: loading ? 0.5 : 1,
+              }}
+              onMouseEnter={e => { if (!loading) e.target.style.background = "rgba(29,78,216,0.3)"; }}
+              onMouseLeave={e => { e.target.style.background = "rgba(29,78,216,0.15)"; }}>
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Messages */}
+        <div style={{
+          background: "#0f172a", flex: 1,
+          padding: "18px", overflowY: "auto",
+          display: "flex", flexDirection: "column", gap: "14px",
+        }}>
+          {messages.map((msg, i) => (
+            <div key={i} style={{
+              display: "flex",
+              justifyContent: msg.role === "user" ? "flex-end" : "flex-start",
+              alignItems: "flex-end", gap: "8px",
+            }}>
+              {msg.role === "assistant" && (
+                <div style={{
+                  width: "28px", height: "28px", borderRadius: "10px",
+                  background: "linear-gradient(135deg, #1d4ed8, #3b82f6)",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: "13px", flexShrink: 0,
+                }}>🎓</div>
+              )}
+              <div style={{
+                maxWidth: "76%", padding: "11px 15px",
+                borderRadius: msg.role === "user" ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
+                background: msg.role === "user"
+                  ? "linear-gradient(135deg, #1e40af, #2563eb)"
+                  : "#1e293b",
+                color: msg.role === "user" ? "#fff" : "#e2e8f0",
+                fontSize: "14px", lineHeight: "1.6",
+                boxShadow: msg.role === "user"
+                  ? "0 3px 12px rgba(30,64,175,0.4)"
+                  : "0 2px 8px rgba(0,0,0,0.3)",
+                whiteSpace: "pre-wrap", wordBreak: "break-word",
+              }}>
+                {msg.content}
+              </div>
+              {msg.role === "user" && (
+                <div style={{
+                  width: "28px", height: "28px", borderRadius: "10px",
+                  background: "#1e293b", display: "flex", alignItems: "center",
+                  justifyContent: "center", fontSize: "13px", flexShrink: 0,
+                }}>👤</div>
+              )}
+            </div>
+          ))}
+
+          {loading && (
+            <div style={{ display: "flex", alignItems: "flex-end", gap: "8px" }}>
+              <div style={{
+                width: "28px", height: "28px", borderRadius: "10px",
+                background: "linear-gradient(135deg, #1d4ed8, #3b82f6)",
+                display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px",
+              }}>🎓</div>
+              <div style={{
+                background: "#1e293b", borderRadius: "16px 16px 16px 4px",
+                padding: "13px 16px", display: "flex", gap: "4px", alignItems: "center",
+              }}>
+                {[0, 1, 2].map(d => (
+                  <span key={d} style={{
+                    width: "6px", height: "6px", borderRadius: "50%", background: "#475569",
+                    animation: "pulse 1.2s infinite", animationDelay: `${d * 0.2}s`,
+                    display: "inline-block",
+                  }} />
+                ))}
+              </div>
+            </div>
+          )}
+          <div ref={bottomRef} />
+        </div>
+
+        {/* Input Bar */}
+        <div style={{
+          background: "#111827", padding: "14px 16px",
+          display: "flex", gap: "10px", alignItems: "center",
+          borderTop: "1px solid rgba(255,255,255,0.06)", flexShrink: 0,
+        }}>
+          <textarea
+            ref={inputRef}
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={handleKey}
+            placeholder="Ask about courses, fees, faculty, events, placements..."
+            rows={1} disabled={loading}
+            style={{
+              flex: 1, padding: "10px 14px", borderRadius: "20px",
+              border: "1.5px solid rgba(255,255,255,0.1)",
+              background: "rgba(255,255,255,0.05)",
+              fontSize: "13.5px", resize: "none", outline: "none",
+              fontFamily: "inherit", color: "#e2e8f0", lineHeight: "1.4",
+              transition: "border-color 0.15s",
+            }}
+            onFocus={e => e.target.style.borderColor = "#3b82f6"}
+            onBlur={e => e.target.style.borderColor = "rgba(255,255,255,0.1)"}
+          />
+          <button
+            onClick={() => sendMessage()}
+            disabled={loading || !input.trim()}
+            style={{
+              width: "40px", height: "40px", borderRadius: "50%", border: "none",
+              background: (!loading && input.trim()) ? "linear-gradient(135deg, #1d4ed8, #3b82f6)" : "rgba(255,255,255,0.07)",
+              color: (!loading && input.trim()) ? "#fff" : "#475569",
+              cursor: (!loading && input.trim()) ? "pointer" : "not-allowed",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: "16px", transition: "all 0.2s", flexShrink: 0,
+              boxShadow: (!loading && input.trim()) ? "0 3px 12px rgba(29,78,216,0.4)" : "none",
+            }}
+          >➤</button>
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes pulse {
+          0%, 80%, 100% { opacity: 0.4; transform: scale(1); }
+          40% { opacity: 1; transform: scale(1.3); }
+        }
+        textarea::placeholder { color: #475569; }
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+        * { box-sizing: border-box; }
+      `}</style>
+    </div>
+  );
+}
